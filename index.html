@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Duel Oktagon — Duel MMA 3D Online</title>
+  <meta name="claude:search" content="Game duel MMA 3D di browser: pilih satu dari enam petarung lalu bertarung satu lawan satu di dalam oktagon. Ada pukulan, tendangan, takedown, blok, dan sistem ronde dengan juri. Mirip game tarung UFC versi sederhana dengan kontrol keyboard atau layar sentuh.">
+  <meta name="description" content="Game duel MMA 3D online di browser. Ketemu lawan acak, main bareng teman pakai kode room, atau latihan melawan bot.">
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l24 10v20c0 14-11 23-24 26C19 57 8 48 8 34V14z' fill='%23c62828'/%3E%3Cpath d='M20 28h24v8H20z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <div id="loading" class="loading">
+    <div class="logo"><span>DUEL</span><b>OKTAGON</b></div>
+    <div class="loading-bar"><i></i></div>
+    <p id="loadingText">Menyiapkan arena…</p>
+  </div>
+
+  <!-- ================================================================ LOBBY -->
+  <section id="lobby" class="screen hidden">
+    <header class="brand">
+      <div class="logo"><span>DUEL</span><b>OKTAGON</b></div>
+      <div class="tag">Duel MMA 3D online — satu lawan satu, lawan siapa saja.</div>
+    </header>
+
+    <div class="lobby-left panel">
+      <label class="field">
+        <span>Nama petarung</span>
+        <input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Nama kamu">
+      </label>
+      <div class="fighter-card">
+        <button class="arrow" id="prevF" aria-label="Petarung sebelumnya">‹</button>
+        <div class="fighter-info">
+          <div class="f-style" id="fStyle"></div>
+          <h2 id="fName"></h2>
+          <div class="f-title" id="fTitle"></div>
+          <p class="f-desc" id="fDesc"></p>
+          <div class="bars" id="fBars"></div>
+        </div>
+        <button class="arrow" id="nextF" aria-label="Petarung berikutnya">›</button>
+      </div>
+      <div class="roster" id="roster"></div>
+    </div>
+
+    <div class="lobby-right panel">
+      <div class="online-status" id="onlineStatus"><i class="dot"></i><span>Menghubungkan ke server…</span></div>
+      <button class="btn primary big" id="btnRandom">⚔ CARI LAWAN ACAK</button>
+      <button class="btn" id="btnFriend">👥 MAIN DENGAN TEMAN</button>
+      <div class="bot-row">
+        <button class="btn" id="btnBot">🤖 LATIHAN VS BOT</button>
+        <select id="botLevel" aria-label="Tingkat kesulitan bot">
+          <option value="0">Mudah</option>
+          <option value="1" selected>Sedang</option>
+          <option value="2">Sulit</option>
+        </select>
+      </div>
+      <button class="btn ghost" id="btnHelp">❓ Cara main &amp; kontrol</button>
+      <div class="leaderboard">
+        <h3>🏆 Papan Peringkat <small>(sesi server ini)</small></h3>
+        <ol id="lbList"><li class="muted">Belum ada pemenang. Jadilah yang pertama!</li></ol>
+      </div>
+    </div>
+
+    <footer class="lobby-foot">
+      <span>J K L U I O = serang · Spasi = blok · Shift = menghindar · WASD = gerak</span>
+      <button class="icon" id="btnSoundLobby" title="Suara">🔊</button>
+    </footer>
+  </section>
+
+  <!-- ============================================================ SEARCHING -->
+  <section id="searching" class="modal hidden">
+    <div class="card center">
+      <div class="spinner"></div>
+      <h2>Mencari lawan…</h2>
+      <p id="searchInfo" class="muted">Kamu akan dipertemukan dengan pemain acak yang sedang online.</p>
+      <div class="timer" id="searchTime">0:00</div>
+      <p class="muted small">Belum ada lawan? Ajak teman membuka link ini, atau latihan dulu melawan bot.</p>
+      <div class="row">
+        <button class="btn ghost" id="btnCancelSearch">Batal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================================================== FRIEND -->
+  <section id="friendModal" class="modal hidden">
+    <div class="card center">
+      <h2>Main dengan Teman</h2>
+      <div id="friendStart">
+        <button class="btn primary" id="btnCreateRoom">Buat Room Baru</button>
+        <div class="or">atau gabung pakai kode</div>
+        <div class="join-row">
+          <input id="codeInput" maxlength="6" placeholder="KODE" autocomplete="off" spellcheck="false">
+          <button class="btn" id="btnJoinRoom">Gabung</button>
+        </div>
+        <p class="err" id="friendErr"></p>
+      </div>
+      <div id="friendWait" class="hidden">
+        <p>Bagikan kode ini ke temanmu:</p>
+        <div class="code" id="roomCode">----</div>
+        <button class="btn ghost small" id="btnCopyCode">Salin kode</button>
+        <p class="muted"><span class="spinner tiny"></span> Menunggu teman bergabung…</p>
+      </div>
+      <button class="btn ghost" id="btnCloseFriend">Tutup</button>
+    </div>
+  </section>
+
+  <!-- ================================================================= HELP -->
+  <section id="helpModal" class="modal hidden">
+    <div class="card help">
+      <h2>Cara Main</h2>
+      <div class="help-grid">
+        <div>
+          <h3>Kontrol keyboard</h3>
+          <table class="keys">
+            <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / panah</td><td>Gerak (D = maju ke lawan)</td></tr>
+            <tr><td><kbd>J</kbd></td><td>Jab — cepat, ringan</td></tr>
+            <tr><td><kbd>K</kbd></td><td>Straight — kuat, jangkauan jauh</td></tr>
+            <tr><td><kbd>L</kbd></td><td>Hook — berat, jarak dekat</td></tr>
+            <tr><td><kbd>U</kbd></td><td>Uppercut — paling berat (pukulan)</td></tr>
+            <tr><td><kbd>I</kbd></td><td>Tendangan — jangkauan terjauh</td></tr>
+            <tr><td><kbd>O</kbd></td><td>Takedown — banting lawan</td></tr>
+            <tr><td><kbd>Spasi</kbd> (tahan)</td><td>Blok</td></tr>
+            <tr><td><kbd>Shift</kbd></td><td>Menghindar (+ arah W/S ke samping)</td></tr>
+            <tr><td><kbd>T</kbd></td><td>Pamer (taunt) — isi stamina</td></tr>
+          </table>
+          <p class="muted small">Di HP: joystick di kiri, tombol serangan di kanan. Main dalam posisi layar mendatar.</p>
+        </div>
+        <div>
+          <h3>Aturan &amp; strategi</h3>
+          <ul>
+            <li><b>Blok</b> menahan pukulan &amp; tendangan, tapi menguras stamina. Stamina habis = <b>guard pecah</b>.</li>
+            <li><b>Takedown</b> menembus blok. Lawan yang dibanting kena <b>ground-and-pound</b>. Tekan tombol serang berulang untuk lolos.</li>
+            <li>Pukulan yang kena saat lawan sedang mengambil ancang-ancang menjadi <b>COUNTER</b> (damage ekstra), dan juga menggagalkan takedown.</li>
+            <li>Kena kombo beruntun membuat petarung <b>pusing</b> → <b>knockdown</b>. Knockdown saat HP tinggal sedikit = <b>KO</b>.</li>
+            <li>Jab yang kena bisa langsung disambung pukulan lain (kombo).</li>
+            <li>Stamina rendah = pukulan lemah &amp; gerak lambat. Atur napas!</li>
+            <li>3 ronde × 60 detik. Tanpa KO, <b>3 juri</b> menilai dengan sistem 10-9 ala MMA.</li>
+          </ul>
+        </div>
+      </div>
+      <button class="btn primary" id="btnCloseHelp">Siap bertarung!</button>
+    </div>
+  </section>
+
+  <!-- ================================================================== HUD -->
+  <section id="hud" class="hidden">
+    <div class="topbar">
+      <div class="side me">
+        <div class="nm"><b id="hudNameL"></b><span id="hudFighterL"></span></div>
+        <div class="hp"><i class="trail" id="hpTrailL"></i><i class="fill" id="hpL"></i></div>
+        <div class="st"><i id="stL"></i></div>
+      </div>
+      <div class="center">
+        <div class="round" id="hudRound">RONDE 1</div>
+        <div class="clock" id="hudClock">1:00</div>
+      </div>
+      <div class="side opp">
+        <div class="nm"><span id="hudFighterR"></span><b id="hudNameR"></b></div>
+        <div class="hp"><i class="trail" id="hpTrailR"></i><i class="fill" id="hpR"></i></div>
+        <div class="st"><i id="stR"></i></div>
+      </div>
+    </div>
+    <div class="hud-tr">
+      <span id="ping" class="ping"></span>
+      <button class="icon" id="btnSound" title="Suara">🔊</button>
+      <button class="icon" id="btnExit" title="Keluar">✕</button>
+    </div>
+    <div id="banner" class="banner"></div>
+    <div id="popups"></div>
+    <div id="keysHint" class="keys-hint">
+      <span><kbd>WASD</kbd> gerak</span><span><kbd>J</kbd> jab</span><span><kbd>K</kbd> straight</span><span><kbd>L</kbd> hook</span><span><kbd>U</kbd> upper</span><span><kbd>I</kbd> tendang</span><span><kbd>O</kbd> takedown</span><span><kbd>Spasi</kbd> blok</span><span><kbd>Shift</kbd> hindar</span>
+    </div>
+    <div id="touch" class="touch hidden">
+      <div class="joy-zone"><div class="joy-base"><div class="joy-knob"></div></div><span class="joy-hint">geser untuk bergerak</span></div>
+      <div class="pad">
+        <button data-act="4" class="tb">UPPER</button>
+        <button data-act="5" class="tb kick">TENDANG</button>
+        <button data-act="6" class="tb td">BANTING</button>
+        <button data-act="1" class="tb">JAB</button>
+        <button data-act="2" class="tb">STRAIGHT</button>
+        <button data-act="3" class="tb">HOOK</button>
+      </div>
+      <div class="pad2">
+        <button data-block class="tb block">BLOK</button>
+        <button data-act="7" class="tb dodge">HINDAR</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================== VS -->
+  <section id="vs" class="vs hidden">
+    <div class="vs-side l"><small id="vsStyleL"></small><b id="vsFighterL"></b><span id="vsNameL"></span></div>
+    <div class="vs-x">VS</div>
+    <div class="vs-side r"><small id="vsStyleR"></small><b id="vsFighterR"></b><span id="vsNameR"></span></div>
+  </section>
+
+  <!-- ================================================================ BREAK -->
+  <section id="breakOverlay" class="break hidden">
+    <h2 id="breakTitle">AKHIR RONDE 1</h2>
+    <div id="breakInfo" class="break-info"></div>
+    <p class="muted">Pelatih memberi air minum… ronde berikutnya segera dimulai.</p>
+  </section>
+
+  <!-- =============================================================== RESULT -->
+  <section id="result" class="modal hidden">
+    <div class="card result">
+      <div class="res-title" id="resTitle">MENANG!</div>
+      <div class="res-method" id="resMethod"></div>
+      <div class="res-judges" id="resJudges"></div>
+      <table class="res-stats" id="resStats"></table>
+      <p class="res-note" id="resNote"></p>
+      <div class="row wrap">
+        <button class="btn primary" id="btnRematch">🔁 Tanding Ulang</button>
+        <button class="btn" id="btnAgain">⚔ Cari Lawan Baru</button>
+        <button class="btn ghost" id="btnMenu">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= CONFIRM EXIT -->
+  <section id="confirmExit" class="modal hidden">
+    <div class="card center">
+      <h2>Keluar dari duel?</h2>
+      <p id="exitNote" class="muted">Kalau keluar sekarang, kamu kalah WO.</p>
+      <div class="row">
+        <button class="btn" id="btnExitNo">Lanjut bertarung</button>
+        <button class="btn danger" id="btnExitYes">Keluar</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+  <div id="rotateHint" class="rotate-hint">📱↻ Putar HP ke posisi mendatar (landscape) untuk bermain</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

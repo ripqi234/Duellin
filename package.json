@@ -1,0 +1,32 @@
+{
+  "name": "duel-oktagon",
+  "version": "1.0.0",
+  "description": "Game web duel MMA 3D online: matchmaking acak, room teman, dan mode latihan vs bot.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/sim-test.js && node tests/server-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mma",
+    "game",
+    "multiplayer",
+    "threejs",
+    "socket.io"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}
